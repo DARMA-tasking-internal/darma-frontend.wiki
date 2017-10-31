@@ -178,7 +178,7 @@ As it will become clearer in the following paragraph, marking the use base is
 important to avoid capturing a use more than once. This is achieved by 
 short-circuiting the capture process during the call to function `do_capture`.
 
-** The function `do_capture`
+## The function `do_capture`
 
 `do_capture` is defined in file 
 [darma/impl/task/task_do_capture.impl.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/task/task_do_capture.impl.h). 
