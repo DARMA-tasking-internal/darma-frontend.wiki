@@ -45,6 +45,7 @@ arguments of `create_work`. It returns a type `FunctorTask` that is instantiated
 with the type of the functor and the types of the arguments that are accepted by 
 the functor. 
 
+
 ## Actions triggered by the creation of the `FunctorTask` object
 
 `FunctorTask` is a templated class (the template arguments being the functor 
@@ -106,7 +107,7 @@ mechanism.
 The copy constructor of `AccessHandle` calls the function 
 `handle_copy_construct` of its base class `CopyCapturedObject` (this class uses 
 CRTP as it is templated on the `AccessHandle` object itself) passing the 
-`AccessHandl`+ used to invoke the copy constructor as argument. The definition 
+`AccessHandle` used to invoke the copy constructor as argument. The definition 
 of `handle_copy_construct` is given in the file 
 [darma/impl/access_handle/copy_captured_object.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/access_handle/copy_captured_object.h). 
 This function does the following:
