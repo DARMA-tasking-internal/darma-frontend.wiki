@@ -12,12 +12,10 @@ template <
 void create_work(Args&&... args)
 ````
 
-Here, \verb+_create_work_uses_lambda_tag+ is an empty type used for tag dispatching. If no \verb+Functor+ type is specified, it is assumed that \verb+create_work+ has been invoked for a $\lambda$ task. \verb+create_work+ simply creates an instance of \verb+_create_work_impl+, a \verb+struct+ in namespace \verb+detail+ that implements \verb+create_work+, by forwarding its arguments. Darma provides two specialization of \verb+_create_work_impl+, one for functor tasks, the other for $\lambda$ tasks. These are defined in the following files respectively:
+Here, `_create_work_uses_lambda_tag` is an empty type used for tag dispatching. If no `Functor` type is specified, it is assumed that `create_work` has been invoked from a Lambda task. `create_work` simply creates an instance of `_create_work_impl`, a struct in `namespace detail` that implements `create_work` by forwarding its arguments. DARMA provides two specializations of `_create_work_impl`:
+* Functor tasks: *darma/impl/create\_work/create\_work\_functor.h*
+* Labmda tasks: *darma/impl/create\_work/create\_work\_lambda.h*
 
-\begin{itemize}
-  \item [-] {\it{darma/impl/create\_work/create\_work\_functor.h}};
-  \item [-] {\it{darma/impl/create\_work/create\_work\_lambda.h}}.
-\end{itemize}
 \verb+_create_work_impl+ simply calls its method \verb+void _impl+. Within this method, a pointer to the running task from which \verb+create_work+ was invoked is invoked. This pointer is stored on the stack as \verb+parent_task+. A unique pointer to an object of type \verb+FunctorTask+ is then created by invoking its constructor with the pointer to the running task \verb+parent_task+ and the pack of arguments used to call \verb+create_work+ as arguments. The arguments pack is forwarded as a tuple object. Once created, the task object is registered with the runtime using move semantics and \verb+_impl+ (and therefore \verb+create_work+) returns. It worths noting that \verb+FunctorTask+ is created using the meta-function \verb+_functor_task_with_args_metafunction+. This meta-function takes as type argument a functor type \verb+Functor+ and the types \verb+AllArgs...+ of all the pack arguments of \verb+create_work+. It returns a type \verb+FunctorTask+ that is instantiated with the type of the functor and the types of the arguments that are accepted by the functor. 
 
 \subsection*{Actions triggered by the creation of the {\texttt{FunctorTask}} object}
