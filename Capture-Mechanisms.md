@@ -16,13 +16,14 @@ Here, `_create_work_uses_lambda_tag` is an empty type used for tag dispatching. 
 * Functor tasks: *darma/impl/create\_work/create\_work\_functor.h*
 * Labmda tasks: *darma/impl/create\_work/create\_work\_lambda.h*
 
-\verb+_create_work_impl+ simply calls its method \verb+void _impl+. Within this method, a pointer to the running task from which \verb+create_work+ was invoked is invoked. This pointer is stored on the stack as \verb+parent_task+. A unique pointer to an object of type \verb+FunctorTask+ is then created by invoking its constructor with the pointer to the running task \verb+parent_task+ and the pack of arguments used to call \verb+create_work+ as arguments. The arguments pack is forwarded as a tuple object. Once created, the task object is registered with the runtime using move semantics and \verb+_impl+ (and therefore \verb+create_work+) returns. It worths noting that \verb+FunctorTask+ is created using the meta-function \verb+_functor_task_with_args_metafunction+. This meta-function takes as type argument a functor type \verb+Functor+ and the types \verb+AllArgs...+ of all the pack arguments of \verb+create_work+. It returns a type \verb+FunctorTask+ that is instantiated with the type of the functor and the types of the arguments that are accepted by the functor. 
+`_create_work_impl` simply calls its method `void _impl`. Within this method, a pointer to the running task from which `create_work` was invoked is obtained as `parent_task = get_running_task()` . A unique pointer to an object of type `FunctorTask` is then created by invoking its constructor with arguments the `parent_task` pointer and the pack of arguments originally passed to `create_work` (The arguments pack is forwarded as a tuple object rather than directly with `std::forward`). Once created, the task object is registered with the runtime using move semantics and `create_work` returns. It is worth noting that `FunctorTask` is created using the meta-function `_functor_task_with_args_metafunction`. This meta-function takes as type argument a functor type `Functor` and the types `AllArgs...` of all the pack arguments of `create_work`. It returns a type `FunctorTask` that is instantiated with the type of the functor and the types of the arguments that are accepted by the functor. 
 
-\subsection*{Actions triggered by the creation of the {\texttt{FunctorTask}} object}
+## Actions triggered by the creation of the `FunctorTask` object
 
-\verb+FunctorTask+ is a templated class (the template arguments being the functor class \verb+Functor+ and ) that inherits from two base classes: \verb+FunctorCapturer+, which inherits from \verb+FunctorCaptureSetupHelper+, and \verb+TaskBase+. The definition of \verb+FunctorTask+ can be found in {\it{darma/impl/task/functor\_task.h}}. The inheritance from \verb+TaskBase+ is not a direct one: this is however an implementation detail and is not critical to understand the capture mechanism. Both \verb+FunctorTask+ and \verb+FunctorCapturer+ are templated on the functor type and on the types of the functor arguments. The constructor of \verb+FunctorTask+ invoked in \verb+_create_work_impl::_impl+ is used to construct the base objects of its parent classes. The constructor of \verb+FunctorCapturer+ has the following signature:
+`FunctorTask` is a templated class (the template arguments being the functor class `Functor` and argument pack) that inherits from two base classes: `FunctorCapturer` (which itself inherits from `FunctorCaptureSetupHelper`) and `TaskBase`. The definition of `FunctorTask` can be found in *darma/impl/task/functor\_task.h*. Both `FunctorTask` and `FunctorCapturer` are templated on the functor type and on the types of the functor arguments. The constructor of `FunctorTask` invoked in `_create_work_impl::_imp`+ is used to construct the base objects of its parent classes. The constructor of `FunctorCapturer` has the following signature:
 
-\begin{verbatim}
+
+````
 template <
    typename CaptureManagerT,
    typename... ArgsDeduced
@@ -31,7 +32,8 @@ FunctorCapturer(
   TaskBase* running_task,
   CaptureManagerT* capture_manager,
   ArgsDeduced&7... args_deduced)
-\end{verbatim}
+````
+
 and is called by passing the currently running task as \verb+running_task+, the created \verb+FunctorTask+ as \verb+capture_manager+ (observation: a \verb+FunctorTask+ object is also a \verb+CaptureManager+ object), and the tuple of arguments taken by the functor that was specified when \verb+create_work+ was first invoked. The constructor of \verb+FunctorCapturer+ calls the constructor of its based class \verb+FunctorCaptureSetupHelper+ and initializes its member \verb+stored_args_+ to be equal to the tuple of arguments provided as input to the constructor. This is a critical part of the code, since it will trigger the copy constructor of the \verb+AccessHandle+ objects passed to \verb+create_work+, which in turns will start the capture mechanism. The constructor of \verb+FunctorCaptureSetupHelper+ takes as inputs the currently running task \verb+running_task+ (e.g. the task within which \verb+create_work+ was invoked) and the current capture context \verb+current_capture_context+ (e.g. the \verb+FunctorTask+ just created) and calls its method \verb+pre_capture_setup+. This method sets member \verb+current_create_work_context+ of \verb+running_task+ to \verb+current_capture_context+ and then checks that the member \verb+uses_to_unmark_already_captured+ is empty. The meaning of this check will become clearer in the next paragraphs. For the moment being, it suffices to say that, during the capture, each processed use is marked and inserted in the container of uses to unmark. Once the capture is completed, the uses are unmarked and the container is cleared. \\
 
 \noindent
@@ -41,13 +43,12 @@ Setting \verb+current_create_work_context+ on the parent task of the currently c
 
 The copy constructor of \verb+AccessHandle+ calls function \verb+handle_copy_construct+ of its base class \verb+CopyCapturedObject+ (this class using the CRTP as it is templated on the \verb+AccessHandle+ object itself) passing the \verb+AccessHandle+ used to invoke the copy constructor as argument. The definition of \verb+handle_copy_construct+ is given in file {\it{darma/impl/access\_handle/copy\_captured\_object.h}}. This function does the following:
 
-\begin{itemize}
-  \item [-] it gets a pointer to the currently running task from the backend and store it on the stack in \verb+running_task+;
-  \item [-] it sets member capturing\_task of the \verb+AccessHandle+ being constructed to be equal to the \verb+current_create_work_context+ of \verb+running_task+. This member was set during the call to \verb+pre_capture_setup+ described in the previous paragraphs;
-  \item [-] if \verb+current_create_work_context+ is not set, it means that the copy constructor was not invoked within a capture context: as such, we must simply create a copy of the access handle. In this case, member \verb+prev_copied_from_+ is set to point to the source \verb+AccessHandle+. Control is then returned to the copy constructor and the returned value is a pair of boolean variables specifying that no capture was done and that the access handle passed as argument was valid;
-  \item [-] if \verb+current_create_work_context+ is set, then the copy constructor was invoked within a capture context. At this point, we check whether the capturing task is performing or not a double copy capture (this is possible only if a $\lambda$ task is created since the member variable of the capturing task specifying whether we are doing a double capture is by default false and is set to true only when a $\lambda$ task is created);
-  \item [-] functions \verb+prepare_for_capture+ and \verb+report_capture+ of the \verb+AccessHandle+ class are invoked in sequence. The first function takes as argument a constant pointer to the source \verb+AccessHandle+ (here source means the \verb+AccessHandle+ from which we are copying), the second function the source \verb+AccessHandle+ and a pointer to the capturing task (i.e. the newly created task).
-\end{itemize}
+* it gets a pointer to the currently running task from the backend and store it on the stack in \verb+running_task+;
+* it sets member capturing\_task of the \verb+AccessHandle+ being constructed to be equal to the \verb+current_create_work_context+ of \verb+running_task+. This member was set during the call to \verb+pre_capture_setup+ described in the previous paragraphs;
+* if \verb+current_create_work_context+ is not set, it means that the copy constructor was not invoked within a capture context: as such, we must simply create a copy of the access handle. In this case, member \verb+prev_copied_from_+ is set to point to the source \verb+AccessHandle+. Control is then returned to the copy constructor and the returned value is a pair of boolean variables specifying that no capture was done and that the access handle passed as argument was valid;
+* if \verb+current_create_work_context+ is set, then the copy constructor was invoked within a capture context. At this point, we check whether the capturing task is performing or not a double copy capture (this is possible only if a $\lambda$ task is created since the member variable of the capturing task specifying whether we are doing a double capture is by default false and is set to true only when a $\lambda$ task is created);
+* functions \verb+prepare_for_capture+ and \verb+report_capture+ of the \verb+AccessHandle+ class are invoked in sequence. The first function takes as argument a constant pointer to the source \verb+AccessHandle+ (here source means the \verb+AccessHandle+ from which we are copying), the second function the source \verb+AccessHandle+ and a pointer to the capturing task (i.e. the newly created task).
+
 The signature of \verb+prepare_for_capture+ is:
 
 \begin{verbatim}
@@ -84,6 +85,3 @@ inline void TaskBase::do_capture(
 
 \noindent
 This completes the capture mechanism for one access handle. At this point, \verb+do_capture+ returns, \verb+already_captured+ of the use base of the source handle is set to true and is also inserted in the container of the uses to unmark. The capture is then repeated for the other access handles. Once all inputs have been processed, \verb+post_capture_cleanup+ is called. This function simply unmark all the uses previously inserted in the container and finally clear the container.
-
-
-\end{document}
