@@ -12,12 +12,12 @@ and its definition is provided in
 [darma/impl/create_work/create_work.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/create_work/create_work.h). 
 The signature of this function is:
 
-````
+```c++
 template <
    typename Functor=detail::_create_work_uses_lambda_tag, typename... Args
 > 
 void create_work(Args&&... args)
-````
+```
 
 Here, `_create_work_uses_lambda_tag` is an empty type used for tag dispatching. 
 If no `Functor` type is specified, it is assumed that `create_work` has been 
@@ -59,7 +59,7 @@ in `_create_work_impl::_imp` is used to construct the base objects of its parent
 classes. The constructor of `FunctorCapturer` has the following signature:
 
 
-````
+```c++
 template <
    typename CaptureManagerT,
    typename... ArgsDeduced
@@ -68,7 +68,7 @@ FunctorCapturer(
   TaskBase* running_task,
   CaptureManagerT* capture_manager,
   ArgsDeduced&&... args_deduced)
-````
+```
 
 and is called by passing the currently running task as `running_task`, the 
 created `FunctorTask` as `capture_manager` (a `FunctorTask` object is also a 
@@ -139,14 +139,14 @@ This function does the following:
 
 The signature of `prepare_for_capture` is:
 
-````
+```c++
 template <
    typename CompatibleAccessHandleT
 >
 void prepare_for_capture(
    CompatibleAccessHandleT const& copied_from
 )
-````
+```
 
 and is definition can be found in 
 [darma/interface/app/access_handle.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/access_handle.h). 
@@ -184,12 +184,12 @@ short-circuiting the capture process during the call to function `do_capture`.
 [darma/impl/task/task_do_capture.impl.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/task/task_do_capture.impl.h). 
 Its signature is given below:
 
-````
+```c++
 inline void TaskBase::do_capture(
    AccessHandleBase& captured,
    AccessHandleBase const& source_and_continuing
 )
-````
+```
 
 `do_capture` first calls `do_capture_checks` with the source access handle as 
 argument. `do_capture_checks` checks whether the use base of the source access 
