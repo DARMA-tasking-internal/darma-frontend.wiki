@@ -2,7 +2,7 @@
 # Capture mechanism in DARMA
 ## Introduction 
 
-This document provides a detailed description of the capture mechanism in DARMA. It focuses on the sequence of actions triggered when `create_work` is called. The discussion presented in the following paragraphs focuses on the functor variant of `create_work`, although details of the Lambda variant will also be provided. The function `create_work` is declared in *darma/interface/app/create_work.h* and its definition is provided in *darma/impl/create_work/create_work.h*. The signature of this function is:
+This document provides a detailed description of the capture mechanism in DARMA. It focuses on the sequence of actions triggered when `create_work` is called. The discussion presented in the following paragraphs focuses on the functor variant of `create_work`, although details of the Lambda variant will also be provided. The function `create_work` is declared in [darma/interface/app/create_work.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/create_work.h) and its definition is provided in *darma/impl/create_work/create_work.h*. The signature of this function is:
 
 ````
 template <
