@@ -102,7 +102,7 @@ If `current_create_work_context` is not set, then the copy constructor behaves
 as a normal copy constructor. If non-null, then it triggers the capture 
 mechanism.
 
-** Actions triggered by the copy constructor of `AccessHandle` objects
+## Actions triggered by the copy constructor of `AccessHandle` objects
 
 The copy constructor of `AccessHandle` calls the function 
 `handle_copy_construct` of its base class `CopyCapturedObject` (this class uses 
