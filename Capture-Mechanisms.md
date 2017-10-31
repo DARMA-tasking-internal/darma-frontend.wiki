@@ -55,7 +55,7 @@ class `Functor` and argument pack) that inherits from two base classes:
 [darma/impl/task/functor_task.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/task/functor_task.h). 
 Both `FunctorTask` and `FunctorCapturer` are templated on the functor type and 
 on the types of the functor arguments. The constructor of `FunctorTask` invoked 
-in `_create_work_impl::_imp` is used to construct the base objects of its parent 
+in `_create_work_impl::_impl` is used to construct the base objects of its parent 
 classes. The constructor of `FunctorCapturer` has the following signature:
 
 
