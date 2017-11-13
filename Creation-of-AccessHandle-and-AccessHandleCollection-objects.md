@@ -22,3 +22,13 @@ This function takes a variadic pack of arguments that is used to create a `types
     initial_access_collection(Args&&... args)
 
 Differently from `initial_access`, `initial_access_collection` takes a keyword argument named `index_range`. Apart from this difference, the two functions are quite similar to each other. As for `initial_access`, `initial_access_collection` creates a `types::key_t` object that is then used to create a `VariableHandle<T>` object, which in turn is used to create an `UnmappedUseCollection` object (wrapped around a `UseHolder` object) with `Modify` scheduling permissions and `None` immediate permissions, and with coherence mode initially set to `Sequential`. The `VariableHandle<T>` and the `UnmappedUseCollection` objects so created are used to create the final `AccessHandleCollection<T>` object returned by `initial_access_collection`.
+
+## The traits class
+
+`AccessHandle` and `AccessHandleCollection` are template classes. `AccessHandle`, whose definition is in [darma/interface/app/access_handle.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/access_handle.h), takes two template parameters, `T` and `Traits`. As mentioned in the previous paragraphs, `T` is the type of the data structure of interest wrapped by the access handle. `Traits`, which has been omitted in previous mentions of `AccessHandle` objects for simplicity, is a traits class that encapsulates various information regarding the underlying access handle into a type. This information includes:
+
+* scheduling and immediate permissions;
+* access handle semantics, including whether the access handle is copy assignable, can be published or could be outermost scope;
+* access handle allocator type.
+
+`AccessHandleCollection`, defined in [darma/impl/task_collection/access_handle_collection.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/task_collection/access_handle_collection.h), takes an additional template parameter, `IndexRangeT`, corresponding to an index range type.   
