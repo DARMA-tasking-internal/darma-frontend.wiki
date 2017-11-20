@@ -1,6 +1,6 @@
 ## `initial_access`
 
-`AccessHandle<T>` and `AccessHandleCollection<T>` objects are lightweight wrappers around the actual data structure of interest having type `T`. These objects are created indirectly when functions `initial_access` for `AccessHandle<T>` and `initial_access_collection` for `AccessHandleCollection<T>` are called. The function `initial_access` is defined in [darma/interface/app/initial_access.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/initial_access.h) and his signature is:
+`AccessHandle<T>` and `AccessHandleCollection<T>` objects are lightweight wrappers around the actual data structure of interest having type `T`. These objects are created indirectly when functions `initial_access` for `AccessHandle<T>` and `initial_access_collection` for `AccessHandleCollection<T>` are called. The function `initial_access` is defined in [darma/interface/app/initial_access.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/initial_access.h) and its signature is:
 
     template <
        typename T, typename.. TraitsFlags,
