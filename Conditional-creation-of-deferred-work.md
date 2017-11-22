@@ -39,4 +39,36 @@ Other than its constructor and method `else_`, the definition of `_create_work_t
 
 ## The `IfThenElseCaptureManager` struct
 
-The `IfThenElseCaptureManager` struct is templated on a 
+The `IfThenElseCaptureManager` struct is defined in [darma/impl/create_work/create_if_then.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/create_work/create_if_then.h). Its specialization for functors is:
+
+    template <typename IfCallableT, typename... IfArgsT, bool IfIsLambda,
+              typename ThenCallableT, typename... ThenArgsT, bool ThenIsLambda,
+              typename ElseCallableT, typename... ElseArgsT, bool ElseIsLambda,
+              bool ElseGiven
+    >
+    struct IfThenElseCaptureManager<IfCallableT, std::tuple<IfArgsT...>, IfIsLambda,
+                                    ThenCallableT, std::tuple<ThenArgsT...>, ThenIsLambda,
+                                    ElseCallableT, std::tuple<ElseArgsT...>, ElseIsLambda,
+                                    ElseGiven
+    > : public CaptureManager, public IfThenElseCaptureManagerSetupHelper
+  
+The template parameters of `IfThenElseCaptureManager` are:
+
+* `IfCallableT`: type of the callable (functor in this case) associated with the `if` section of the `if-then-else` construct;
+* `std::tuple<IfArgsT...>`: tuple of the arguments types taken by `IfCallableT`;
+* `IfIsLambda`: boolean indicating whether `IfCallableT` is a functor or a lambda;
+* `ThenCallableT`: type of the callable (functor in this case) associated with the `then` section of the `if-then-else` construct;
+* `std::tuple<ThenArgsT...>`: tuple of the arguments types taken by `ThenCallableT`;
+* `ThenIsLambda`: boolean indicating whether `ThenCallableT` is a functor or a lambda;
+* `ElseCallableT`: type of the callable (functor in this case) associated with the `else` section of the `if-then-else` construct;
+* `std::tuple<ElseArgsT...>`: tuple of the arguments types taken by `ElseCallableT`;
+* `ElseIsLambda`: boolean indicating whether `ElseCallableT` is a functor or a lambda;       
+* `ElseGiven`: boolean indicating whether an `else` section has been given or not.
+
+`IfThenElseCaptureManager` has the following private members:
+
+* `std::unique_ptr<if_task_t> if_task_`;
+* `std::unique_ptr<then_task_t> then_task_`;
+* `std::unique_ptr<else_task_t> else_task_`.
+
+Here, `if_task_t`, `then_task_t` and `else_task_t` are private type aliases that correspond to either `IfFunctorTask`, `ThenFunctorTask`, `ElseFunctorTask`, or `IfLambdaTask`, `ThenLambdaTask`, `ElseLambdaTask` respectively, depending on the values of `IfIsLambda`, `ThenIsLambda` and `ElseIsLambda`. The members `if_task_`, `then_task_` and `else_task_` are initialized during the construction of `IfThenElseCaptureManager`, with `else_task_` being set to `nullptr` if no `else_` section was defined. The types aliased by `if_task_t`, `then_task_t` and `else_task_t` inherits from either `FunctorTask` or `LambdaTask`: their creation will trigger the dependency capture mechanism. Although this mechanism is similar to the one described for `create_work`, there is a fundamental difference that stem from the use of `IfThenElseCaptureManager` as the capture manager in `create_work_if`. Method `do_capture` now simply stores the captured and source and continuing access handles for the `if`, `then_` and `else_` sections in three distinct `std::map` objects, `if_captures_`, `then_captures_` and `else_captures_`. The actual creation of the captured use holder object and its registration as a task dependency is done in a later stage: this is made necessary by the fact that the `then_` and `else_` sections of the `if-then-else` statement are not necessarily executed. For what concerns the `if_` section, they are triggered by the call to method `finish_construction_and_register_if_task` of `IfThenElseCaptureManager` at the end of the destructor of the temporary object of type `_create_work_then_helper` (`_create_work_else_helper` if the `else_` section was specified) created by `create_work_if(...).then_(...)`. Regarding the `then_` and `else_` sections, these actions are triggered by calling methods `register_then_task` and `register_else_task` of `IfThenElseCaptureManager` at the end of the execution of the functor / lambda associated with the `if` section. 
