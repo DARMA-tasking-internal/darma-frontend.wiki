@@ -72,3 +72,13 @@ The template parameters of `IfThenElseCaptureManager` are:
 * `std::unique_ptr<else_task_t> else_task_`.
 
 Here, `if_task_t`, `then_task_t` and `else_task_t` are private type aliases that correspond to either `IfFunctorTask`, `ThenFunctorTask`, `ElseFunctorTask`, or `IfLambdaTask`, `ThenLambdaTask`, `ElseLambdaTask` respectively, depending on the values of `IfIsLambda`, `ThenIsLambda` and `ElseIsLambda`. The members `if_task_`, `then_task_` and `else_task_` are initialized during the construction of `IfThenElseCaptureManager`, with `else_task_` being set to `nullptr` if no `else_` section was defined. The types aliased by `if_task_t`, `then_task_t` and `else_task_t` inherits from either `FunctorTask` or `LambdaTask`: their creation will trigger the dependency capture mechanism. Although this mechanism is similar to the one described for `create_work`, there is a fundamental difference that stem from the use of `IfThenElseCaptureManager` as the capture manager in `create_work_if`. Method `do_capture` now simply stores the captured and source and continuing access handles for the `if`, `then_` and `else_` sections in three distinct `std::map` objects, `if_captures_`, `then_captures_` and `else_captures_`. The actual creation of the captured use holder object and its registration as a task dependency is done in a later stage: this is made necessary by the fact that the `then_` and `else_` sections of the `if-then-else` statement are not necessarily executed. For what concerns the `if_` section, they are triggered by the call to method `finish_construction_and_register_if_task` of `IfThenElseCaptureManager` at the end of the destructor of the temporary object of type `_create_work_then_helper` (`_create_work_else_helper` if the `else_` section was specified) created by `create_work_if(...).then_(...)`. Regarding the `then_` and `else_` sections, these actions are triggered by calling methods `register_then_task` and `register_else_task` of `IfThenElseCaptureManager` at the end of the execution of the functor / lambda associated with the `if` section. 
+
+### `create_work_while`
+
+## Introduction
+
+A second method to create deferred work that is executed only if certain conditions are met is to use `create_work_while`. This function is defined in [darma/interface/app/create_work_while.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/create_work_while.h) and its signature is:
+
+     template <typename Functor, typename... Args>
+     auto create_work_while(Args&& ... args)
+
