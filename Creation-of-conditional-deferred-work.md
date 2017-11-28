@@ -4,12 +4,16 @@
 
 DARMA allows to create deferred work that is executed only if certain conditions are met. Such construct is equivalent to `if-then-else` statements in a generic programming language. Conditional concurrent work is created by calling function `create_work_if`, which is defined in [darma/interface/app/create_work_if.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/create_work_if.h). The signature of this function is:
 
-     template <typename Functor = meta::nonesuch, typename... Args>
-     auto create_work_if(Args&& ... args);
+```c++
+template <typename Functor = meta::nonesuch, typename... Args>
+auto create_work_if(Args&& ... args);
+```
 
 `create_work_if` can be invoked using either a functor or a lambda. When a functor is used, its type should be explicitly specified. The call to `create_work_if` creates and returns an object of type `_create_work_if_helper`. This is a templated structure that is specialized for functors and lambdas. The two specializations are defined in [darma/impl/create_work/create_if_then_functor.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/create_work/create_if_then_functor.h) and [darma/impl/create_work/create_if_then_lambda.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/create_work/create_if_then_lambda.h) respectively. This object is created by simply forwarding `args`, the variadic pack of arguments used to invoke `create_work_if`. A detailed description of `_create_work_if_helper` is provided in the following sections. For the sake of simplicity, the subsequent discussion will focus on the functor version. Before continuing, it is worth noting that `create_work_if` is used to specify the conditions to check in deciding whether to perform deferred work or not. The deferred work to be executed if such conditions are satisfied should be specified by calling method `then_` on the object returned by `create_work_if`. Calls to `create_work_if` should have the following appearance:
 
-     create_work_if<FunctorType_If>(args_if...).then_<FunctorType_Then>(args_then...);
+```c++
+create_work_if<FunctorType_If>(args_if...).then_<FunctorType_Then>(args_then...);
+```
 
 Similarly to an `if-then-else` statement, an `else` condition can also be specified by invoking `else_` on the object returned by the call to `then_`.
 
@@ -17,8 +21,10 @@ Similarly to an `if-then-else` statement, an `else` condition can also be specif
 
 `_create_work_if_helper` is a templated struct that is specialized for functors and lambdas. This struct has the following public members:
 
-    static constexpr auto is_lambda_callable;
-    std::tuple<Args&&...> args_fwd_tup;   
+```c++
+static constexpr auto is_lambda_callable;
+std::tuple<Args&&...> args_fwd_tup;   
+```
 
 where `is_lambda_callable` is set to `false` (`true`) for the functor (lambda) case, and `args_fwd_tup` stores the arguments used to invoke `create_work_if`. The constructor of `_create_work_if_helper`, which is invoked by `create_work_if`, simply initializes `args_fwd_tup` using perfect forwarding. `_create_work_if_helper` also has a templated member function `then_`. The signature of this function is:
 
@@ -41,16 +47,18 @@ Other than its constructor and method `else_`, the definition of `_create_work_t
 
 The `IfThenElseCaptureManager` struct is defined in [darma/impl/create_work/create_if_then.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/create_work/create_if_then.h). Its specialization for functors is:
 
-    template <typename IfCallableT, typename... IfArgsT, bool IfIsLambda,
-              typename ThenCallableT, typename... ThenArgsT, bool ThenIsLambda,
-              typename ElseCallableT, typename... ElseArgsT, bool ElseIsLambda,
-              bool ElseGiven
-    >
-    struct IfThenElseCaptureManager<IfCallableT, std::tuple<IfArgsT...>, IfIsLambda,
-                                    ThenCallableT, std::tuple<ThenArgsT...>, ThenIsLambda,
-                                    ElseCallableT, std::tuple<ElseArgsT...>, ElseIsLambda,
-                                    ElseGiven
-    > : public CaptureManager, public IfThenElseCaptureManagerSetupHelper
+```c++
+template <typename IfCallableT, typename... IfArgsT, bool IfIsLambda,
+          typename ThenCallableT, typename... ThenArgsT, bool ThenIsLambda,
+          typename ElseCallableT, typename... ElseArgsT, bool ElseIsLambda,
+          bool ElseGiven
+>
+struct IfThenElseCaptureManager<IfCallableT, std::tuple<IfArgsT...>, IfIsLambda,
+                                ThenCallableT, std::tuple<ThenArgsT...>, ThenIsLambda,
+                                ElseCallableT, std::tuple<ElseArgsT...>, ElseIsLambda,
+                                ElseGiven
+> : public CaptureManager, public IfThenElseCaptureManagerSetupHelper
+```
   
 The template parameters of `IfThenElseCaptureManager` are:
 
@@ -79,8 +87,10 @@ Here, `if_task_t`, `then_task_t` and `else_task_t` are private type aliases that
 
 A second method to create deferred work that is executed only if certain conditions are met is to use `create_work_while`. This function is defined in [darma/interface/app/create_work_while.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/interface/app/create_work_while.h) and its signature is:
 
-     template <typename Functor, typename... Args>
-     auto create_work_while(Args&& ... args)
+```c++
+template <typename Functor, typename... Args>
+auto create_work_while(Args&& ... args)
+```
 
 The actions triggered by a call to `create_work_while` are very similar to those initiated by `create_work_if`. `create_work_while` can be invoked using either a functor or a lambda: when a functor is used, its type should be specified as a template parameter of the function call. `create_work_while` creates and returns an object of type `_create_work_while_helper`, which is a struct specialized for functors and lambda that is defined in [darma/impl/create_work/create_work_while_functor.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/create_work/create_work_while_functor.h) (for the functor case) and [darma/impl/create_work/create_work_while_lambda.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/create_work/create_work_while_lambda.h) (for the lambda case). The constructor of this object only stores the forwarded pack of arguments passed to `create_work_while` in `args_fwd_tup`, a `std::tuple<...>` member variable. Similarly to `_create_work_if_helper`, `_create_work_while_helper` has a public method `do_` that is used to specify the conditional deferred work to be performed should the `while` clause be satisfied. This method creates an object of type `_create_work_while_do_helper`, which is described in the next section.
 
