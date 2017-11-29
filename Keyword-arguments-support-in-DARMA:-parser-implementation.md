@@ -29,16 +29,16 @@ Here, `_make_args_with_indices` is a local meta-function that returns a static v
 `_overload_desc_is_valid_impl` is a `struct` that is templated on four types:
 
  * a static vector of the arguments used to invoke the parser;
- * a static vector of the required arguments specified in one of the description used to instantiate the parser;
- * a static vector of the optional arguments specified in one of the description used to instantiate the parser;
+ * a static vector of the required arguments descriptions specified in one of the description used to instantiate the parser;
+ * a static vector of the optional arguments descriptions specified in one of the description used to instantiate the parser;
  * a boolean flag indicating whether variadic arguments are allowed or not for one of the description used to instantiate the parser.
 
-To ease the discussion, it is convenient to think of `_overload_desc_is_valid_impl` as a struct that is templated on one of the description used to instantiate the parser. This `struct` provides two main functionalities:
+To ease the discussion, it is convenient to think of `_overload_desc_is_valid_impl` as a struct that is templated on one of the `description` used to instantiate the parser. This `struct` provides two main functionalities:
 
  * check that the arguments used to invoke the parser comply with a specified description;
  * extract the arguments used in invoking the parser. This is done when the parser invokes its associated callable.
 
-In this section, we will focus on the first functionality. A detailed description of the second functionality will be provided in the next paragraphs. The check on the arguments passed to the parser being compliant with a specified description of what the arguments should be is entirely based on a meta-programming logic and consists of the following checks:
+In this section, we will focus on the first functionality. A detailed description of the second functionality will be provided in the next paragraphs. The check on the arguments passed to the parser being compliant with a specified `description` of what the arguments should be is entirely based on a meta-programming logic and consists of the following checks:
 
  * all the required keywords have been given as input arguments;
  * no keyword argument is specified twice;
@@ -46,5 +46,14 @@ In this section, we will focus on the first functionality. A detailed descriptio
  * only keyword arguments specified in the description are passed;
  * the number of positional arguments does not exceed the number of specified positional arguments, assuming variadic arguments are not allowed;
  * variadic arguments are present only if have been allowed;
- * 
+ * all positional arguments are convertible;
+ * all required keyword arguments are convertible;
+ * all given optional keyword arguments are convertible.
 
+We now examine the notion of an argument being convertible. Consider an argument description pair (`descpair`) for a keyword argument, and let `argpair` be the corresponding input parameter for that keyword argument. To check whether this parameter is compatible with the specified argument description, the meta-function `argument_is_compatible` of the argument description is used. The behavior of `argument_is_compatible` depends on the specific argument description considered. For simplicity, we will consider here the case of a `keyword_only_argument`, for which `argument_is_compatible` calls meta-function `_argument_description_base<ParameterType>::_type_is_compatible` with the type of the argument assigned to the keyword as template parameter. `_type_is_compatible` will return `std::true_type` in the following cases:
+
+ * `ParameterType` has been specified as `deduced_parameter`;
+ * `ParameterType` has been specified as `converted_parameter`;
+ * `ParameterType` and the type of the argument assigned to the keyword are convertible;
+
+There is also a fourth case that is not straightforward to describe and will be ignored for the moment being.
