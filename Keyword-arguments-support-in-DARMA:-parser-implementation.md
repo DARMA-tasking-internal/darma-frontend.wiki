@@ -38,4 +38,13 @@ To ease the discussion, it is convenient to think of `_overload_desc_is_valid_im
  * check that the arguments used to invoke the parser comply with a specified description;
  * extract the arguments used in invoking the parser. This is done when the parser invokes its associated callable.
 
+In this section, we will focus on the first functionality. A detailed description of the second functionality will be provided in the next paragraphs. The check on the arguments passed to the parser being compliant with a specified description of what the arguments should be is entirely based on a meta-programming logic and consists of the following checks:
+
+ * all the required keywords have been given as input arguments;
+ * no keyword argument is specified twice;
+ * no keyword argument is specified before the last positional argument;
+ * only keyword arguments specified in the description are passed;
+ * the number of positional arguments does not exceed the number of specified positional arguments, assuming variadic arguments are not allowed;
+ * variadic arguments are present only if have been allowed;
+ * 
 
