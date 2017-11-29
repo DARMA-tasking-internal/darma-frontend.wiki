@@ -1,3 +1,41 @@
 ## Introduction
 
 This wiki is a companion of [Keyword arguments support in DARMA: parser description](https://github.com/DARMA-tasking/darma-frontend/wiki/Keyword-arguments-support-in-DARMA:-parser-description) and provides a detailed description of the classes that implement the keyword arguments parser in DARMA. 
+
+## Struct `kwarg_parser`
+
+`kwarg_parser` is a class defined in [darma/impl/keyword_arguments/parse.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/keyword_arguments/parse.h) that is templated on a variadic pack of `descriptions`. A `description` can be interpreted as the specification of the positional and keyword arguments of the callable invoked by the parser. `kwarg_parser` provides two kinds of functionalities:
+
+  * verify that the input arguments comply with one of the specified descriptions;
+  * parse the input arguments and use them to invoke a given callable. 
+
+The mechanism to check whether the input arguments comply with one of the specified descriptions is based on SFINAE and operates at compile time. The check is performed using meta-function `static_assert_valid_invocation`. The input types of this meta-function are the input arguments used to invoke the parser. The meta-function does not have an output type: it simply elicits a static failure of the compilation process if no `description` is found that matches the types of the input arguments. The check consists in calling meta-function `_overload_description_maybe_variadic<bool, ArgumentDescriptions...>::is_valid_for_args` with arguments corresponding to the input arguments passed to the parser for each of the descriptions used to create the parser. `is_valid_for_args`, in turn, is simply an alias for `_overload_desc_is_valid_impl`:
+
+```c++
+template <typename... Args>
+using _helper = _impl::_overload_desc_is_valid_impl<
+  _make_args_with_indices<tinympl::vector<Args...>>,
+  _make_args_with_indices<_required_arg_descs>,
+  _make_args_with_indices<_optional_arg_descs, _required_arg_descs::size>,
+  AllowVariadics
+>;
+
+template <typename... Args>
+using is_valid_for_args = typename _helper<Args...>::type;
+```
+
+Here, `_make_args_with_indices` is a local meta-function that returns a static vector of `arg_with_index` types, e.g. a type that wraps the argument type and a corresponding index. `_make_args_with_indices` takes as input a static vector of types and an optional offset to use in computing the indexes of the types. 
+
+`_overload_desc_is_valid_impl` is a `struct` that is templated on four types:
+
+ * a static vector of the arguments used to invoke the parser;
+ * a static vector of the required arguments specified in one of the description used to instantiate the parser;
+ * a static vector of the optional arguments specified in one of the description used to instantiate the parser;
+ * a boolean flag indicating whether variadic arguments are allowed or not for one of the description used to instantiate the parser.
+
+To ease the discussion, it is convenient to think of `_overload_desc_is_valid_impl` as a struct that is templated on one of the description used to instantiate the parser. This `struct` provides two main functionalities:
+
+ * check that the arguments used to invoke the parser comply with a specified description;
+ * extract the arguments used in invoking the parser. This is done when the parser invokes its associated callable.
+
+
