@@ -3,7 +3,7 @@
 Keyword argument support is used extensively throughout the Darma frontend. Its implementation relies heavily on the use of C++ template meta-programming concepts and, because of its importance, it is worth to document some of its main features. This wiki is conceptually split into two parts: a first part describing how to setup a parser that accepts keyword arguments, and a second part that discuss the implementation details of the parser-related classes. The interested reader is also encouraged to refer to the Boost parameter library for further details on implementing keyword arguments in C++.
 
 
-## Setting up a keyword arguments parses
+## Setting up a keyword arguments parser
 
 A simple and effective way to describe the setup of a keyword argument parser is to consider a practical example. To this end, we consider here method `publish` of the `AccessHandle` class. This method is defined in [darma/impl/access_handle_publish.impl.h](https://github.com/DARMA-tasking/darma-frontend/blob/0.5-devel/src/include/darma/impl/access_handle_publish.impl.h) and is signature is given below:
 
@@ -46,3 +46,28 @@ using parser = detail::kwarg_parser<
   >
 >;
 ```
+
+The type alias `parser` defined by this code snippet corresponds to a keyword argument parser that will accept either up to three optional keywords arguments (`version`, `n_readers` and `out`) or these same optional keywords arguments plus two arguments, `reader_hint` and `region_context`, that must be passed explicitly. In the present example, the parser will only accept keywords arguments; however, it is also possible to instantiate a parser that will accept an unspecified number of positional arguments. To create such a parser, `variadic_positional_overload_description` should be used instead of `overload_description` in instantiating `kwarg_parser`.
+
+
+## Invoking a callable with a parser
+
+The main function of a keywords arguments parser object is to process the input arguments, generate (if allowed) default values for the keywords arguments that are not passed in the original function call, and finally invoke a specified callable with these arguments. Looking again at `AccessHandle<T, Traits>::publish`: 
+
+```c++
+parser()
+  .with_default_generators(
+    keyword_arguments_for_publication::version=[]{ return make_key(); },
+    keyword_arguments_for_publication::n_readers=[]{ return 1ul; },
+    keyword_arguments_for_publication::out=[]{ return false; }
+  )
+  .with_converters(
+    [](auto&&... key_parts) {
+      return make_key(std::forward<decltype(key_parts)>(key_parts)...);
+    }
+  )
+  .parse_args(std::forward<PublishExprParts>(parts)...)
+  .invoke(detail::_publish_impl<AccessHandle>(*this));
+```
+
+This code creates an unnamed parser object and initializes it with default generators for the three keywords arguments allowed for both supported descriptions. For the first default keyword argument, a converter is also supplied. Once the parser object has been created, its method `parse_args` is invoked, followed by a call to method `invoke` on the object returned by `parse_args`. Exact details on the sequence of operations triggered by these calls will be given in the following paragraphs: for the moment being, it suffices to say that the first function call processes the arguments passed to `AccessHandle<T, Traits>::publish`, while the second function call uses these processed arguments to invoke a callable (here, a functor object of type `detail::_publish_impl<AccessHandle>`).
