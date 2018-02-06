@@ -15,6 +15,6 @@ $ make install
 ````
 
 Spack packages are also in development in the darma-spack repository, which you can access here: 
-[DARMA Spack](git@github.com:DARMA-tasking/darma-spack.git)
+[DARMA Spack](https://github.com/DARMA-tasking/darma-spack)
 
 They will also soon be added into the main Spack repo itself, but this is pending.
