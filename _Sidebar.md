@@ -1,3 +1,4 @@
+* [[Install]]
 * [[User FAQ]]
 * [[User Wiki]]
 * [[Developer FAQ]]
