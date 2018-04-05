@@ -36,4 +36,8 @@ The darma backend package is required correctly use transitive dependencies for 
 ````
 target_link_libraries(myproj darma)
 ````
-
+DARMA backends are required to provide CMake variables DARMA_CXX_COMPILER and DARMA_CXX_FLAGS. Each DARMA application is encouraged to include the following after find_package in their CMakeLists.txt:
+````
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${DARMA_CXX_FLAGS}")
+set(CMAKE_CXX_COMPILER "${DARMA_CXX_COMPILER}")
+````
